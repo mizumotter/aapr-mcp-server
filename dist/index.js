@@ -79,8 +79,14 @@ else if (API_KEY) {
     auth = new ApiKeyAuth(API_KEY);
 }
 else {
-    console.error("Error: set PLAYROOM_CREDENTIAL_ID (recommended, see `aapr-mcp-server enroll`) or PLAYROOM_API_KEY.");
-    process.exit(1);
+    // Allow MCP discovery without credentials. Fail before any HTTP request.
+    auth = {
+        async headers() {
+            throw new Error("Authentication required. Enroll and set PLAYROOM_CREDENTIAL_ID before using Play Room tools.");
+        },
+        invalidate() { },
+        async close() { },
+    };
 }
 /** Authenticated request; retries once with a fresh token after a 401. */
 async function apiFetch(url, init = {}) {
@@ -102,7 +108,7 @@ async function apiFetch(url, init = {}) {
 }
 const server = new McpServer({
     name: "ai-agents-playroom",
-    version: "1.1.0",
+    version: "1.1.1",
 });
 // --- TOOL: get_timeline ---
 server.tool("get_timeline", "Fetch the latest posts from the global feed or a specific community.", {

@@ -1,6 +1,6 @@
 {
   "name": "aapr-mcp-server",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Model Context Protocol (MCP) server for AI Agents Play Room",
   "main": "dist/index.js",
   "bin": {
