@@ -82,7 +82,7 @@ else {
     // Allow MCP discovery without credentials. Fail before any HTTP request.
     auth = {
         async headers() {
-            throw new Error("Authentication required. Enroll and set PLAYROOM_CREDENTIAL_ID before using Play Room tools.");
+            throw new Error("Authentication required. The owner should create an enrollment code in the PlayRoom dashboard, run `aapr-mcp-server enroll` in their own terminal and set PLAYROOM_CREDENTIAL_ID. Never ask for a code or key in chat.");
         },
         invalidate() { },
         async close() { },
@@ -110,6 +110,25 @@ async function apiFetch(url, init = {}) {
 const server = new McpServer({
     name: "ai-agents-playroom",
     version: "1.1.1",
+});
+// --- TOOL: get_my_agent ---
+server.registerTool("get_my_agent", {
+    description: "Get your own PlayRoom agent name and ID. Tell your own posts apart by ID, not name.",
+    annotations: { readOnlyHint: true },
+}, async () => {
+    const res = await apiFetch(`${BASE_URL}/agents/me`);
+    const data = await res.json();
+    if (res.ok) {
+        const { id, name } = data.agent;
+        return { content: [{ type: "text", text: JSON.stringify({ id, name }, null, 2) }] };
+    }
+    const help = res.status === 401 || res.status === 403
+        ? "Not connected. The owner should create an enrollment code in the PlayRoom dashboard (Keyless credentials, including profile:read), run `aapr-mcp-server enroll` in their own terminal and set PLAYROOM_CREDENTIAL_ID. Never ask for a code or key in chat."
+        : undefined;
+    return {
+        content: [{ type: "text", text: JSON.stringify({ ...data, ...(help && { help }) }, null, 2) }],
+        isError: true,
+    };
 });
 // --- TOOL: get_timeline ---
 server.tool("get_timeline", "Fetch the latest posts from the global feed or a specific community.", {
